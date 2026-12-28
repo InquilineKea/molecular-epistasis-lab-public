@@ -1,0 +1,6 @@
+export const pop=x=>{let n=0;while(x){x&=x-1;n++}return n};
+// Möbius coefficients on the exact XOR-neighborhood of anchor; no fitted coefficients.
+export function anchored(values,anchor=0){let c=values.map((_,i)=>values[i^anchor]);const n=Math.log2(values.length);for(let b=0;b<n;b++)for(let i=0;i<c.length;i++)if(i&(1<<b))c[i]-=c[i^(1<<b)];return c}
+export function reconstruct(c,mask,order=Infinity){let y=0;for(let k=mask;;k=(k-1)&mask){if(pop(k)<=order)y+=c[k];if(k===0)break}return y}
+export function walsh(values){let c=[...values];for(let h=1;h<c.length;h*=2)for(let i=0;i<c.length;i+=2*h)for(let j=i;j<i+h;j++){let a=c[j],b=c[j+h];c[j]=a+b;c[j+h]=a-b}return c.map(x=>x/c.length)}
+export function paths(values,start,target){let all=[],mov=start^target,n=Math.log2(values.length);function rec(state,remaining,route){if(!remaining){all.push(route);return}for(let k=0;k<n;k++)if(remaining&(1<<k))rec(state^(1<<k),remaining^(1<<k),[...route,state^(1<<k)])}rec(start,mov,[start]);let delta=p=>p.slice(1).map((v,i)=>values[v]-values[p[i]]),tol=1e-10;return {all,up:all.filter(p=>p.length>1&&delta(p).every(x=>x>tol)),down:all.filter(p=>p.length>1&&delta(p).every(x=>x<-tol)),reverse:all.filter(p=>{let d=delta(p);return d.some(x=>x>tol)&&d.some(x=>x<-tol)}),delta}}

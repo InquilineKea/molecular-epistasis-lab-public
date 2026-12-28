@@ -1,0 +1,12 @@
+export const pc=n=>Number.isFinite(n)?(n>=0?'+':'')+n.toFixed(2):'—';
+export const num=n=>Number.isFinite(n)?n.toFixed(2):'—';
+export const bitcount=x=>{let n=0;while(x){n+=x&1;x>>=1}return n};
+export function delta(y,mask=(1<<Math.log2(y.length))-1){let s=0;for(let b=mask;;b=(b-1)&mask){if(!Number.isFinite(y[b]))return null;s+=((bitcount(mask)-bitcount(b))%2?-1:1)*y[b];if(!b)break}return s}
+export function additive(y){const n=Math.log2(y.length);return y.map((_,s)=>y[0]+Array.from({length:n},(_,i)=>s&(1<<i)?y[1<<i]-y[0]:0).reduce((a,b)=>a+b,0))}
+export function classify(y){if(y.length!==4)return 'Higher-order conditional contrast';const a=y[1]-y[0],b=y[2]-y[0],aa=y[3]-y[2],bb=y[3]-y[1],j=delta(y);const flip=(x,z)=>x*z<0&&Math.min(Math.abs(x),Math.abs(z))>0.1;if(flip(a,aa)&&flip(b,bb))return 'Reciprocal sign epistasis';if(flip(a,aa)||flip(b,bb))return 'Sign reversal';if(j>0&&Math.min(a,b)<-5&&y[3]>=y[0]-5)return 'Near-complete rescue of single-edit loss';if(a<0&&b<0&&j>0)return 'Buffered losses';if(a>0&&b>0&&j<0)return 'Buffered gains';if(a<0&&b<0&&j<0||a>0&&b>0&&j>0)return 'Amplification';return 'Conditional interaction'}
+export function gridFor(fas,axes,background,metric=0){return Array.from({length:1<<axes.length},(_,k)=>{const b=[...background];axes.forEach(([i,a],j)=>b[i]=k&(1<<j)?a:0);const row=fas.records[b.join('')];if(!row)throw Error('Missing exact genotype');return {key:b.join(''),y:row[metric],sd:row[1],es:row[2]}})}
+export function scanContexts(fas,axes,metric=0){const chosen=new Set(axes.map(a=>a[0]));const rows=[];for(const key of Object.keys(fas.records)){const bg=key.split('').map(Number);if([...chosen].some(i=>bg[i]!==0))continue;const r=gridFor(fas,axes,bg,metric),y=r.map(x=>x.y);rows.push({bg,y,j:delta(y),sd:Math.max(...r.map(x=>x.sd)),overshoot:r.some(x=>x.y>100)&&metric===0})}return rows}
+export function bestFas(fas){let best=null;for(let a=0;a<fas.alleles.length;a++)for(let b=a+1;b<fas.alleles.length;b++){for(let x=1;x<=fas.alleles[a].length;x++)for(let z=1;z<=fas.alleles[b].length;z++){const axes=[[a,x],[b,z]];for(const r of scanContexts(fas,axes)){if(r.sd>=10||r.overshoot)continue;if(!best||Math.abs(r.j)>Math.abs(best.j))best={...r,axes}}}}return best}
+export function logOdds(p){const v=Math.max(.01,Math.min(.99,p/100));return Math.log(v/(1-v))}
+export function inverseOdds(x){return 100/(1+Math.exp(-x))}
+export function logitNull(y){return inverseOdds(logOdds(y[1])+logOdds(y[2])-logOdds(y[0]))}

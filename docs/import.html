@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Data guide · Epistasis Lab</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="public-home.css"><link rel="stylesheet" href="mobile-public.css"></head><body><header><a class="brand" href="index.html"><b>Molecular Epistasis Lab</b></a><nav><a href="designer.html">Design lab</a><a href="spatial.html">Spatial lab</a><a href="public-reference.html">Public data</a></nav></header><main><section class="panel"><h1>Bring your own matched response grid</h1><p>File data are read locally, not sent to an API. Use distinct grids for separate assays, tissues, model windows, and allele backgrounds. The first bit shown is A, the least significant mask bit. Do not treat missing entries as zeros.</p><h2>Complete scalar factorial CSV</h2><pre>bits,response
+00,10
+10,8
+01,6
+11,7</pre><h2>Complete response JSON</h2><pre>{"name":"synthetic buffering example",
+ "gene":"Demo locus","labels":["Edit A","Edit B"],
+ "unit":"response units","values":[10,8,6,7]}</pre><p><a href="sample-pair.csv" download>Download CSV</a> · <a href="sample-grid.json" download>Download JSON</a> · <a href="designer.html">Open designer</a></p></section><section class="panel"><h2>Spatial tensor JSON</h2><p>Use a shared list of sorted unique homologous coordinates and one numeric row per corner. The example below is synthetic; each row contains two spatial responses. Optional splice junctions require explicit donor/acceptor and one nonnegative or null signal per construct.</p><pre>{"name":"Demo","factors":["Promoter","Enhancer"],
+ "positions":[100,101],
+ "rows":[[4,4],[3,2],[2,3],[3,4]],
+ "unit":"model units",
+ "exons":[[100,101]],
+ "markers":[100,101]}</pre><p><a href="spatial.html">Open spatial lab</a> to download a richer demo. Exact alignment is the importer's responsibility; do not mix unanchored coordinates or reference and alternate positions without mapping.</p></section><section class="panel"><h2>Evidence labels</h2><p>Published reporter PSI, predicted RNA coverage, splice-edge scores and synthetic values are different quantities. J has the units of its response; the Walsh coefficient is an average-coded contrast, not a biological probability. Edge shares are not full isoform frequencies. Public reference data are linked to publication/GEO sources, not to any personal genome.</p></section></main></body></html>

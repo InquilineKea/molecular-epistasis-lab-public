@@ -1,0 +1,10 @@
+@media(max-width:750px){
+html,body{width:100%;max-width:100%;overflow-x:hidden} main,.panel,.wi,.wi-details,.wi2-panel,.wi2-rank,.wi2-scroll,.refmain,.refpanel,.refscroll{min-width:0!important;max-width:100%!important;box-sizing:border-box;overflow-wrap:anywhere}
+.wi2-factor{min-width:0!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;max-width:100%!important}
+.wi2-metrics,.wi-orders,.wi-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))!important;min-width:0!important}
+.wi2-scroll,.wi-table,.refscroll,.ww-table{overflow:auto!important;max-width:100%!important}
+.refpanel{overflow-x:auto!important}.reftable{min-width:0!important;max-width:100%;table-layout:fixed!important;word-break:break-word}.reftable td,.reftable th{overflow-wrap:anywhere;word-break:break-word;padding:6px 3px}
+.shell,.shell>*{min-width:0!important;max-width:100%!important}.refhero,.refshell{grid-template-columns:minmax(0,1fr)!important}.refhero>*{min-width:0!important}
+section.panel{min-width:0!important;max-width:100%!important;overflow-x:auto}.wi{overflow-x:auto}
+button,select{max-width:100%;min-height:44px}svg{max-width:100%;height:auto}
+}
