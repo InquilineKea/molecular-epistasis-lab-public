@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {face,fasPairs,fasFaces,backgroundGraph,rankFas,compassRows,crossCellMatrix} from '../docs/context-core.mjs';
+import {delta} from '../docs/public-reference-core.mjs';
+const load=n=>JSON.parse(fs.readFileSync(new URL('../docs/public-reference-data/'+n+'.json',import.meta.url)));
+const d=load('fas'),c=load('compass');
+let count=0;const check=(name,fn)=>{fn();count++;console.log('PASS',name)};
+check('additive contrast and zero effect',()=>assert.equal(face([10,12,13,15]).j,0));
+check('buffered loss despite joint below reference',()=>{let r=face([10,8,6,7]);assert.equal(r.j,3);assert.equal(r.buffering,'buffered loss');assert.equal(r.accessibleDown,1)});
+check('opposite signs and reciprocal topology distinct from J',()=>{let r=face([10,15,16,8]);assert.equal(r.kind,'reciprocal sign epistasis');assert.equal(r.j,-13);assert.equal(r.accessibleUp,0);assert.equal(r.accessibleDown,0)});
+check('worst-case J and edge bounds attained at box vertices',()=>{let y=[5,12,8,1],eps=.5,r=face(y,{epsilon:eps});let possible=Array.from({length:16},(_,k)=>y.map((x,i)=>x+(k&(1<<i)?eps:-eps)));assert.equal(Math.min(...possible.map(z=>delta(z))),r.interval[0]);assert.equal(Math.max(...possible.map(z=>delta(z))),r.interval[1]);let e=face([0,2,2,6],{epsilon:.5,threshold:0});assert.equal(e.sign,0);assert.equal(face([0,1,1,4],{epsilon:.5}).edgeSigns[0],0)});
+check('FAS 65 distinct allele pairs, all 3072 genotypes exactly available',()=>{assert.equal(fasPairs(d).length,65);assert.equal(Object.keys(d.records).length,3072);for(const [i,p] of d.positions.entries())assert.equal(d.reference[p-1],d.alleles[i][0][0])});
+check('exact categorical graph covers only selected backgrounds',()=>{const axes=[[1,1],[5,1]],rows=fasFaces(d,axes,{quality:false}),g=backgroundGraph(d,axes,rows);assert.equal(rows.length,768);assert.equal(g.components.length,1);assert.equal(g.edges.length,768*10/2);for(let e of g.edges)assert.equal([...e.a].filter((x,i)=>x!==e.b[i]).length,1)});
+check('exact eight-corner contrast equals adjacent J difference',()=>{const axes=[[1,1],[5,1]],rows=fasFaces(d,axes,{quality:true}),g=backgroundGraph(d,axes,rows),map=new Map(rows.map(r=>[r.key,r]));for(let e of g.edges)assert.ok(Math.abs(delta([...map.get(e.a).y,...map.get(e.b).y])-e.change)<1e-9)});
+check('quality screen + fixed stress thresholds reproduce rank and count',()=>{const r=rankFas(d,{quality:true,threshold:1,epsilon:.5});assert.deepEqual(r[0].axes,[[1,1],[5,1]]);assert.equal(r[0].total,54);assert.equal(r[0].switches,46);assert.equal(r[0].edges,114);assert.equal(r[0].positive+r[0].negative,51)});
+check('matrix symmetric and denominators close exactly',()=>{const r=compassRows(c,{threshold:1,epsilon:.5,minReads:100,minCells:3}),m=crossCellMatrix(r,5);assert.equal(r.length,8042);assert.equal(r.filter(x=>x.classification==='switching').length,868);for(let i=0;i<5;i++)for(let j=0;j<5;j++){assert.deepEqual(m[i][j],m[j][i]);assert.equal(m[i][j].n,m[i][j].switches+m[i][j].same+m[i][j].indeterminate);if(i===j)assert.equal(m[i][j].switches,0)}});
+check('higher coverage floor never invents a cell and only decreases eligible pairs',()=>{let a=compassRows(c,{minReads:100,minCells:3}),b=compassRows(c,{minReads:500,minCells:3}),m=new Map(a.map(r=>[r.index,r]));assert.ok(b.length<a.length);for(let r of b){assert.ok(m.has(r.index));r.cells.forEach((x,i)=>{if(x){assert.ok(m.get(r.index).cells[i]);assert.ok(x.counts.every(y=>y>=500))}})}});
+console.log(count+' checks complete');
