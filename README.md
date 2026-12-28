@@ -8,3 +8,18 @@ A browser-local educational and experimental workbench derived from version 19 o
 - No uploads, backend, external API usage, or telemetry. Reload clears imported data. Publication does not expose the private Site or its history.
 
 Run locally: `python3 -m http.server 8000 --directory docs`. Public reference data source transformation script is provided; original source spreadsheets are linked in the public data metadata and not redistributed.
+
+## Blind cross-gene benchmark (COMPASS)
+Open [the benchmark dashboard](https://inquilinekea.github.io/molecular-epistasis-lab-public/benchmark.html). All model fitting uses the public COMPASS reporter data, not personal genotypes. The original GEO file is SHA-256 checked and all retained 161-nt constructs are checked against the literal WT sequences. The manifest groups genes linked through identical sequence, source rows, WT identity, transcript/event ID, or overlapping genomic windows. The observed data yield 102 independent groups. Exactly identical inserts with multiple source IDs would halt preprocessing until a replicate-aggregation rule is supplied.
+
+Reproduce locally (Python 3 + NumPy; no API key):
+```sh
+curl -fL -o compass.csv.gz https://ftp.ncbi.nlm.nih.gov/geo/series/GSE307nnn/GSE307247/suppl/GSE307247_Processed_PSIs_All_Cells_with_SI.csv.gz
+OPENBLAS_NUM_THREADS=1 python3 benchmark/run.py compass.csv.gz
+OPENBLAS_NUM_THREADS=1 python3 benchmark/fas.py
+python3 benchmark/test.py
+```
+- Outer leave-one-group-out; five-fold grouped inner CV selects ridge strength by group-macro MAE. No held-out test labels in features or zero-shot fits.
+- Frozen population pair-ridge model plus fixed-prior local ridge correction. Balanced random, D-optimal and residual-guided querying; five nested seed prefixes at budgets 0,1,2,4,8,16. Shared source row × cell never queried twice. Main J metric uses entirely unseen faces; partial J substitutes actual revealed edges and predicts unrevealed edges. All query identities recorded.
+- Group-level error and 10,000 paired bootstrap replicates, including comparisons restricted to common unseen targets. No across-gene generalization claim for the separate FAS binary subcube stress test.
+- QC eligibility depends on original pooled read support; read depth and baseline measured PSI are audit strata only. The benchmark is an offline harness, not a web security boundary: public truths are inspectable. No claim of causal endogenous biology or adaptive superiority.
