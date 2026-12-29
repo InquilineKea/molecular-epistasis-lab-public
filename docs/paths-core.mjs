@@ -1,0 +1,19 @@
+export const pop=x=>{let c=0;for(;x;x&=x-1)c++;return c};
+export const factorial=n=>{let p=1;for(let i=2;i<=n;i++)p*=i;return p};
+export const valid=(row,quality)=>!!row&&Number.isFinite(row[0])&&(!quality||(row[0]>=0&&row[0]<=100&&Number.isFinite(row[1])&&row[1]<10));
+export function solve(records,start,end,{quality=false,epsilon=0,threshold=0,direction='auto'}={}){
+ if(!records[start]||!records[end]||start.length!==end.length||!Number.isFinite(epsilon)||epsilon<0||!Number.isFinite(threshold)||threshold<0)throw Error('Invalid endpoints or tolerance');
+ let edits=[...start].map((c,i)=>c!==end[i]?i:-1).filter(i=>i>=0),n=edits.length,N=1<<n,last=N-1;
+ const orient=direction==='down'?-1:direction==='up'?1:records[end][0]>=records[start][0]?1:-1;
+ const nodes=Array.from({length:N},(_,mask)=>{let letters=[...start];edits.forEach((p,i)=>{if(mask&(1<<i))letters[p]=end[p]});let key=letters.join(''),row=records[key];if(!row||!Number.isFinite(row[0]))throw Error('Missing observed construct '+key);return {mask,key,step:pop(mask),y:row[0],sd:row[1],ok:valid(row,quality)}});
+ const single=edits.map((p,i)=>nodes[1<<i].y-nodes[0].y);nodes.forEach(a=>{a.add=nodes[0].y+single.reduce((v,x,i)=>v+((a.mask&(1<<i))?x:0),0);a.J=a.y-a.add});
+ const eligible=new Float64Array(N),strict=new Float64Array(N),robust=new Float64Array(N),possible=new Float64Array(N),back=new Float64Array(N),best=new Float64Array(N).fill(Infinity),worst=new Float64Array(N).fill(-Infinity),prev=new Int32Array(N).fill(-1),prevW=new Int32Array(N).fill(-1),robPrev=new Int32Array(N).fill(-1);
+ if(nodes[0].ok){eligible[0]=strict[0]=robust[0]=possible[0]=1;best[0]=worst[0]=0}
+ for(let a=0;a<N;a++){if(!nodes[a].ok)continue;for(let i=0;i<n;i++)if(!(a&(1<<i))){let b=a|(1<<i);if(!nodes[b].ok)continue;let delta=orient*(nodes[b].y-nodes[a].y),loss=Math.max(0,-delta);eligible[b]+=eligible[a];if(delta>threshold)strict[b]+=strict[a];if(delta>threshold+2*epsilon){robust[b]+=robust[a];if(robust[a]&&robPrev[b]<0)robPrev[b]=a}if(delta>threshold-2*epsilon)possible[b]+=possible[a];if(best[a]+loss<best[b]){best[b]=best[a]+loss;prev[b]=a}if(worst[a]+loss>worst[b]){worst[b]=worst[a]+loss;prevW[b]=a}}}
+ if(nodes[last].ok)back[last]=1;for(let a=last-1;a>=0;a--)if(nodes[a].ok)for(let i=0;i<n;i++)if(!(a&(1<<i))&&nodes[a|(1<<i)].ok)back[a]+=back[a|(1<<i)];
+ const path=p=>{if(!eligible[last])return [];let a=last,out=[a];while(a){a=p[a];if(a<0)return [];out.push(a)}return out.reverse()};
+ const bestPath=path(prev),worstPath=path(prevW),robustPath=robust[last]?path(robPrev):[];
+ const layers=Array.from({length:n+1},(_,k)=>{let group=nodes.filter(v=>v.step===k),usable=group.filter(v=>v.ok),weights=usable.map(v=>eligible[v.mask]*back[v.mask]),den=weights.reduce((a,b)=>a+b,0),mean=den?usable.reduce((s,v,i)=>s+weights[i]*v.y,0)/den:null;return {k,all:group.length,usable:usable.length,through:usable.filter((v,i)=>weights[i]>0).length,mean,min:den?Math.min(...usable.filter((v,i)=>weights[i]>0).map(v=>v.y)):null,max:den?Math.max(...usable.filter((v,i)=>weights[i]>0).map(v=>v.y)):null,paths:den}});
+ const full=factorial(n);return {start,end,edits,n,N,orient,quality,epsilon,threshold,nodes,eligible,back,total:full,qualified:eligible[last],strict:strict[last],robust:robust[last],possible:possible[last],bestLoss:Number.isFinite(best[last])?best[last]:null,worstLoss:Number.isFinite(worst[last])?worst[last]:null,bestPath,worstPath,robustPath,layers,single};
+}
+export function nextOptions(result,mask){return result.edits.flatMap((p,i)=>!(mask&(1<<i))?[{i,p,from:mask,to:mask|(1<<i),delta:result.nodes[mask|(1<<i)].y-result.nodes[mask].y,initial:result.single[i],interaction:result.nodes[mask|(1<<i)].y-result.nodes[mask].y-result.single[i],ok:result.nodes[mask].ok&&result.nodes[mask|(1<<i)].ok,completions:result.back[mask|(1<<i)]}]:[])}
