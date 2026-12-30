@@ -12,8 +12,8 @@
   "use strict";
   var LINKS = [
   [
-    "https://inquilinekea.github.io/genes-encoding-brain-proteins/",
-    "Genes Encoding Brain Proteins",
+    "https://inquilinekea.github.io/intelligence-neuronal-complexity-atlas/",
+    "Genetics of Intelligence and Neuronal Complexity",
     "Single-variant association evidence, which this lab is the interaction counterpart to."
   ],
   [
